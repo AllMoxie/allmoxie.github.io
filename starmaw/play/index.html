@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Starmaw">
+<meta name="theme-color" content="#000000">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Starmaw</title>
+<style>
+:root{--bg:#07050f;--panel:#120c22;--line:#3a2a63;--text:#e6e0ff;--muted:#a79fc4;--accent:#c48bff;--gold:#ffe066}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#000;color:var(--text);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+a{color:#4fc3ff}
+#canvas{position:fixed;left:env(safe-area-inset-left);top:env(safe-area-inset-top);display:block;touch-action:none;outline:none;background:#000}
+#safe{position:fixed;left:env(safe-area-inset-left);right:env(safe-area-inset-right);top:env(safe-area-inset-top);bottom:env(safe-area-inset-bottom);pointer-events:none;visibility:hidden}
+.screen{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 30%,#1a0f33 0,var(--bg) 70%);overflow:auto;z-index:5}
+.screen.on{display:flex}
+.box{width:min(520px,100%);background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 24px;margin:auto}
+.logo{font-weight:800;letter-spacing:.18em;color:var(--gold);font-size:26px;margin:0 0 4px}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+h2{color:var(--accent);margin:0 0 8px;font-size:21px}
+input{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:#0b0718;color:var(--text);font:inherit;-webkit-user-select:text;user-select:text}
+button{padding:12px 26px;border:0;border-radius:10px;background:var(--accent);color:#14062a;font:inherit;font-weight:800;letter-spacing:.04em;cursor:pointer}
+button.quiet{background:transparent;color:var(--muted);border:1px solid var(--line);font-weight:600}
+button:disabled{opacity:.55}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.err{color:#ff8a8a}
+ol{padding-left:22px}ol li{margin:6px 0}
+.share{display:inline-block;width:18px;height:18px;vertical-align:-3px;border:2px solid currentColor;border-top:0;border-radius:2px;position:relative;margin:0 2px}
+.share:before{content:"";position:absolute;left:50%;top:-8px;width:2px;height:12px;background:currentColor;transform:translateX(-50%)}
+progress{width:100%;height:10px;accent-color:var(--accent)}
+#rotate{z-index:20;text-align:center}
+#rotate .phone{width:38px;height:64px;border:3px solid var(--gold);border-radius:8px;margin:0 auto 14px;animation:turn 2.4s ease-in-out infinite}
+@keyframes turn{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+</style>
+</head>
+<body>
+<div id="safe" aria-hidden="true"></div>
+<canvas id="canvas" tabindex="-1">Your browser can't run Starmaw.</canvas>
+
+<!-- 1. not signed in: ask for the tester email -->
+<div class="screen" id="s-email"><div class="box">
+  <p class="logo">STARMAW</p>
+  <p class="muted" style="margin-top:0">Private alpha for iPhone and browsers</p>
+  <h2>Get your play link</h2>
+  <p>Enter the email you signed up with. If you're on the tester list, we'll email you a personal link that opens the game.</p>
+  <form id="f" novalidate>
+    <input id="email" type="email" autocomplete="email" maxlength="120" placeholder="you@example.com" aria-label="Your tester email">
+    <div class="row"><button id="send" type="submit">EMAIL MY LINK</button></div>
+  </form>
+  <p id="emsg" role="status"></p>
+  <p class="small muted">Not a tester yet? <a href="../alpha/">Sign up for the alpha</a>. We only use your email to send the link. <a href="../privacy/">Privacy</a></p>
+</div></div>
+
+<!-- 2. link not valid (or removed from the list) -->
+<div class="screen" id="s-denied"><div class="box">
+  <p class="logo">STARMAW</p>
+  <h2>This link doesn't work</h2>
+  <p id="dmsg">It may be mistyped, or this email is no longer on the tester list.</p>
+  <div class="row"><button id="again">GET A NEW LINK</button></div>
+  <p class="small muted">Questions: <a href="mailto:support@allmoxie.net">support@allmoxie.net</a></p>
+</div></div>
+
+<!-- 3. iPhone in Safari: put it on the Home Screen first -->
+<div class="screen" id="s-install"><div class="box">
+  <p class="logo">STARMAW</p>
+  <h2>Add it to your Home Screen</h2>
+  <p>Starmaw plays full screen, like an app, when you start it from your Home Screen:</p>
+  <ol>
+    <li>Tap the <b>Share</b> button <span class="share" aria-hidden="true"></span> (the ••• menu first, if you don't see it).</li>
+    <li>Tap <b>Add to Home Screen</b>, then <b>Add</b>.</li>
+    <li>Open <b>Starmaw</b> from your Home Screen and turn your phone sideways.</li>
+  </ol>
+  <p class="small muted">Do this from the link in your email, so the Home Screen icon remembers you.</p>
+  <div class="row"><button class="quiet" id="anyway">Play in Safari instead</button></div>
+</div></div>
+
+<!-- 4. ready / loading -->
+<div class="screen" id="s-load"><div class="box">
+  <p class="logo">STARMAW</p>
+  <p class="muted" style="margin-top:0">Private alpha</p>
+  <div id="ready">
+    <p>Best with sound on and your phone sideways.</p>
+    <div class="row"><button id="play">PLAY</button></div>
+  </div>
+  <div id="loading" hidden>
+    <p id="lmsg">Loading…</p>
+    <progress id="bar" max="1" value="0"></progress>
+    <p class="small muted" id="lhint">The first start downloads about 57 MB. After that it starts from your phone.</p>
+  </div>
+  <p id="lerr" class="err" role="alert"></p>
+</div></div>
+
+<div class="screen" id="rotate"><div><div class="phone"></div><p>Turn your phone sideways to play.</p></div></div>
+
+<script src="v10/game.js"></script>
+<script>
+(function () {
+  'use strict';
+  // ---- settings for this build ----
+  var BUILD = 'v10';                       // folder with this build's files
+  var PCK_PARTS = 6;                       // v10/pck.0 .. pck.5 (encrypted game data)
+  var WASM_PARTS = 2;                      // v10/wasm.0 .. wasm.1 (gzipped engine, split)
+  var ENDPOINT = 'https://script.google.com/macros/s/AKfycbzFlB9c5J6T1tO1BU819e3CJ7sz-N7iz4MCi2U-2uE7TNkNQmv9gbmfKj7UBh2s4psL/exec';
+  var GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":BUILD + "/game","experimentalVK":false,"fileSizes":{},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+
+  var $ = function (id) { return document.getElementById(id); };
+  var qs = new URLSearchParams(location.search);
+  var ios = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
+  var touch = matchMedia('(pointer: coarse)').matches;
+  var started = false;
+
+  function show(id) {
+    ['s-email', 's-denied', 's-install', 's-load'].forEach(function (s) { $(s).classList.toggle('on', s === id); });
+    fitCheck();
+  }
+  function store(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+  function load(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+  // ---- rotate hint (the game is landscape) ----
+  function fitCheck() {
+    var de = document.documentElement;
+    // only once the game screen is up: the email form and Home Screen steps read fine upright
+    var gameTime = started || $('s-load').classList.contains('on');
+    var portrait = gameTime && touch && de.clientHeight > de.clientWidth;
+    $('rotate').classList.toggle('on', portrait);
+  }
+  addEventListener('resize', fitCheck);
+  addEventListener('orientationchange', fitCheck);
+  fitCheck();
+  // no pinch-zoom / double-tap zoom on the page itself (the game handles pinch)
+  document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
+  document.addEventListener('dblclick', function (e) { e.preventDefault(); }, { passive: false });
+
+  // ---- the personal link ----
+  var token = qs.get('t') || load('starmaw_t');
+  if (token) {
+    store('starmaw_t', token);
+    // keep the token (and app=1, which the game reads) in the address, so "Add to Home Screen" remembers it
+    if (qs.get('t') !== token || qs.get('app') !== '1') {
+      history.replaceState(null, '', location.pathname + '?t=' + encodeURIComponent(token) + '&app=1');
+    }
+  }
+
+  function askKey() {
+    return fetch(ENDPOINT + '?a=key&t=' + encodeURIComponent(token), { cache: 'no-store' })
+      .then(function (r) { return r.json(); });
+  }
+
+  function begin() {
+    if (!token) { show('s-email'); return; }
+    var cached = load('starmaw_k');
+    askKey().then(function (res) {
+      if (res && res.ok && res.k) {
+        store('starmaw_k', res.k);
+        ready();
+      } else {
+        store('starmaw_k', null);
+        store('starmaw_t', null);
+        show('s-denied');
+      }
+    }, function () {
+      // offline or the check failed: a phone that was let in before may keep playing
+      if (cached) ready();
+      else { show('s-load'); $('ready').hidden = true; $('lerr').textContent = "Couldn't reach the tester check. Check your connection and reopen Starmaw."; }
+    });
+  }
+
+  function ready() {
+    if (ios && !standalone && !load('starmaw_safari')) { show('s-install'); return; }
+    show('s-load');
+  }
+
+  $('anyway').addEventListener('click', function () { store('starmaw_safari', '1'); show('s-load'); });
+  $('again').addEventListener('click', function () { show('s-email'); });
+
+  // ---- request a link ----
+  $('f').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var email = $('email').value.trim();
+    var msg = $('emsg');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.textContent = 'Please enter a valid email address.'; msg.className = 'err'; return; }
+    $('send').disabled = true; msg.className = ''; msg.textContent = 'Sending…';
+    fetch(ENDPOINT, {
+      method: 'POST', mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ key: 'starmaw-web-v1', action: 'link', email: email })
+    }).then(function () {
+      msg.textContent = "If that email is on the tester list, your link is on its way. Check your inbox (and spam) in a minute, and open the link on this phone.";
+    }, function () {
+      $('send').disabled = false; msg.className = 'err';
+      msg.textContent = "That didn't go through. Check your connection and try again.";
+    });
+  });
+
+  // ---- download, unscramble, start ----
+  function b64key(s) {
+    s = s.replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    var bin = atob(s), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  var CACHE = 'starmaw-' + BUILD;
+  function cachedGet(url, onBytes) {
+    // keep downloaded files on the phone so later starts don't download again
+    var useCache = 'caches' in window;
+    var cacheP = useCache ? caches.open(CACHE).catch(function () { return null; }) : Promise.resolve(null);
+    return cacheP.then(function (c) {
+      return (c ? c.match(url) : Promise.resolve(null)).then(function (hit) {
+        if (hit) return hit.arrayBuffer().then(function (b) { onBytes(b.byteLength, true); return b; });
+        return fetch(url).then(function (r) {
+          if (!r.ok) throw new Error('Download failed (' + r.status + ')');
+          var reader = r.body && r.body.getReader ? r.body.getReader() : null;
+          if (!reader) return r.arrayBuffer().then(function (b) { onBytes(b.byteLength, true); return b; });
+          var chunks = [], got = 0;
+          function pump() {
+            return reader.read().then(function (x) {
+              if (x.done) return;
+              chunks.push(x.value); got += x.value.length; onBytes(x.value.length, false);
+              return pump();
+            });
+          }
+          return pump().then(function () {
+            var all = new Uint8Array(got), o = 0;
+            chunks.forEach(function (ch) { all.set(ch, o); o += ch.length; });
+            if (c) c.put(url, new Response(all.slice(0))).catch(function () {});
+            return all.buffer;
+          });
+        });
+      });
+    });
+  }
+
+  function cleanOldCaches() {
+    if (!('caches' in window)) return;
+    caches.keys().then(function (ks) { ks.forEach(function (k) { if (k.indexOf('starmaw-') === 0 && k !== CACHE) caches.delete(k); }); });
+  }
+
+  $('play').addEventListener('click', function () {
+    if (started) return;
+    started = true;
+    $('ready').hidden = true; $('loading').hidden = false; $('lerr').textContent = '';
+    var total = 0, done = 0;
+    var sizes = null;
+    function tick(n) { done += n; if (total) $('bar').value = Math.min(1, done / total); }
+    var keyBytes = b64key(load('starmaw_k') || '');
+    var engine = new Engine(GODOT_CONFIG);
+    var wasmBuf = null;
+
+    fetch(BUILD + '/sizes.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (s) {
+      sizes = s; total = s.total;
+      $('lmsg').textContent = 'Downloading the game…';
+      var gz = [];
+      var chain = Promise.resolve();
+      for (var i = 0; i < WASM_PARTS; i++) (function (url) {
+        chain = chain.then(function () { return cachedGet(url, tick).then(function (b) { gz.push(b); }); });
+      })(BUILD + '/wasm.' + i);
+      return chain.then(function () { return gz; });
+    }).then(function (gz) {
+      // the engine is stored gzipped and split (GitHub's upload limits); join and unzip it here
+      var ds = new Response(new Blob(gz).stream().pipeThrough(new DecompressionStream('gzip')));
+      return ds.arrayBuffer();
+    }).then(function (wasm) {
+      wasmBuf = wasm;
+      var parts = [];
+      for (var i = 0; i < PCK_PARTS; i++) parts.push(BUILD + '/pck.' + i);
+      // download the parts one after another (gentler on phone memory)
+      var bufs = [];
+      return parts.reduce(function (p, url) {
+        return p.then(function () { return cachedGet(url, tick).then(function (b) { bufs.push(b); }); });
+      }, Promise.resolve()).then(function () { return bufs; });
+    }).then(function (bufs) {
+      $('lmsg').textContent = 'Starting…';
+      $('bar').removeAttribute('value');
+      return crypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['decrypt']).then(function (key) {
+        var out = new Uint8Array(sizes.pck), o = 0;
+        return bufs.reduce(function (p, b, i) {
+          return p.then(function () {
+            var iv = new Uint8Array(b, 0, 12), data = new Uint8Array(b, 12);
+            return crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, data).then(function (plain) {
+              out.set(new Uint8Array(plain), o); o += plain.byteLength; bufs[i] = null;
+            });
+          });
+        }, Promise.resolve()).then(function () { return out; });
+      });
+    }).then(function (pck) {
+      // hand the engine its (unzipped) wasm when it asks for it
+      var realFetch = window.fetch;
+      window.fetch = function (input, init) {
+        var url = typeof input === 'string' ? input : (input && input.url) || '';
+        if (wasmBuf && /game\.wasm(\?|$)/.test(url)) {
+          var b = wasmBuf; wasmBuf = null; window.fetch = realFetch;
+          return Promise.resolve(new Response(b, { headers: { 'Content-Type': 'application/wasm', 'Content-Length': String(b.byteLength) } }));
+        }
+        return realFetch.apply(this, arguments);
+      };
+      // Godot sizes its canvas to the whole window; on iPhones with a notch or Dynamic Island that puts
+      // buttons under it, so the game is told the window is the safe area instead (the canvas sits inside it)
+      var safe = $('safe');
+      try {
+        Object.defineProperty(window, 'innerWidth', { configurable: true, get: function () { return safe.clientWidth || document.documentElement.clientWidth; } });
+        Object.defineProperty(window, 'innerHeight', { configurable: true, get: function () { return safe.clientHeight || document.documentElement.clientHeight; } });
+      } catch (e) {}
+      return engine.init(BUILD + '/game').then(function () {
+        return engine.preloadFile(pck.buffer, 'game.pck');
+      }).then(function () {
+        pck = null;
+        return engine.start({ args: ['--main-pack', 'game.pck'], canvas: $('canvas') });
+      });
+    }).then(function () {
+      show(null);
+      cleanOldCaches();
+      $('canvas').focus();
+    }).catch(function (err) {
+      console.error(err);
+      started = false;
+      $('loading').hidden = true; $('ready').hidden = false;
+      var m = String(err && err.message || err);
+      $('lerr').textContent = /OperationError|decrypt/i.test(m)
+        ? "The game files didn't unlock. Close Starmaw and open it again from your link."
+        : "Starmaw couldn't start: " + m + ". Check your connection and try again.";
+    });
+  });
+
+  begin();
+})();
+</script>
+</body>
+</html>

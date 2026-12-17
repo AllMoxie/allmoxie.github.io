@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Starmaw Private Alpha · All Moxie</title>
-<meta name="description" content="Sign up to play Starmaw early on Android and help shape it.">
+<meta name="description" content="Sign up to play Starmaw early on Android or iPhone and help shape it.">
 <style>
 :root{--bg:#07050f;--panel:#120c22;--line:#3a2a63;--text:#e6e0ff;--muted:#a79fc4;--accent:#c48bff;--gold:#ffe066}
 *{box-sizing:border-box}
@@ -41,6 +41,8 @@ button:disabled{opacity:.55;cursor:default}
 #done .big{font-size:20px;font-weight:700;color:var(--gold);margin:0 0 6px}
 ol li{margin:4px 0}
 .hp{position:absolute;left:-9999px}
+.pick{display:flex;gap:22px;flex-wrap:wrap;margin-top:4px}
+.pick .check{color:var(--text);font-size:16px}
 </style>
 </head>
 <body>
@@ -50,7 +52,7 @@ ol li{margin:4px 0}
 </header>
 <main>
 <h1>Starmaw private alpha</h1>
-<p class="muted">Play Starmaw early on Android and help us balance it.</p>
+<p class="muted">Play Starmaw early on Android or iPhone and help us balance it.</p>
 <section class="hero"><img src="starmaw-title.jpg" alt="Starmaw title screen: a huge ship tears apart a drill ship in deep space" width="960" height="374"></section>
 
 <p>Starmaw is a roguelite where you beat other ships, tear them apart and grow your own from the pieces. It's early: expect rough edges, changing balance and the odd bug. Your runs and feedback decide what gets fixed next.</p>
@@ -59,16 +61,33 @@ ol li{margin:4px 0}
   <h2 style="margin-top:0">Sign up</h2>
   <form id="f" novalidate>
     <div>
-      <label for="email">Google Play email</label>
-      <span class="hint">The Google account your Android phone uses for the Play Store (usually a Gmail address).</span>
+      <label>Your phone</label>
+      <div class="pick">
+        <label class="check"><input type="radio" name="phone" value="android" checked> <span>Android</span></label>
+        <label class="check"><input type="radio" name="phone" value="iphone"> <span>iPhone (plays in Safari)</span></label>
+      </div>
+    </div>
+    <div>
+      <label for="email" id="elabel">Google Play email</label>
+      <span class="hint" id="ehint">The Google account your Android phone uses for the Play Store (usually a Gmail address).</span>
       <input id="email" name="email" type="email" autocomplete="email" required maxlength="120" placeholder="you@gmail.com">
     </div>
     <input class="hp" id="website" name="website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
-    <label class="check"><input id="ok" type="checkbox" required> <span>I have an Android phone, and I'm fine with All Moxie adding this email to the private tester list.</span></label>
+    <label class="check"><input id="ok" type="checkbox" required> <span id="oktext">I have an Android phone, and I'm fine with All Moxie adding this email to the private tester list.</span></label>
     <button id="go" type="submit">JOIN THE ALPHA</button>
     <p id="msg" role="status"></p>
-    <p class="hint">Your email only goes onto the private tester list Google Play uses to let you install the test. We don't store it anywhere else or email you, we never sell or share it, and we remove it when the alpha ends or whenever you ask at <a href="mailto:support@allmoxie.net">support@allmoxie.net</a>. <a href="/starmaw/privacy/">Privacy policy</a>.</p>
+    <p class="hint">Your email only goes onto our private tester list (Google Play uses it to let Android testers install the test). We don't store it anywhere else. The only email we send is your play link if you chose iPhone, we never sell or share it, and we remove it when the alpha ends or whenever you ask at <a href="mailto:support@allmoxie.net">support@allmoxie.net</a>. <a href="/starmaw/privacy/">Privacy policy</a>.</p>
   </form>
+  <div id="done-ios" style="display:none">
+    <p class="big">You're on the list.</p>
+    <p>We've emailed you a personal play link (check spam if it isn't there in a few minutes). Then:</p>
+    <ol>
+      <li>Open the link on your iPhone in <strong>Safari</strong>.</li>
+      <li>Tap <strong>Share</strong>, then <strong>Add to Home Screen</strong>.</li>
+      <li>Start Starmaw from your Home Screen and turn your phone sideways. When the game asks, tap <strong>OPT IN</strong> to share anonymous fight statistics.</li>
+    </ol>
+    <p class="muted">Lost the email? Get a new link at <a href="/starmaw/play/">allmoxie.github.io/starmaw/play</a>. Questions: <a href="mailto:support@allmoxie.net">support@allmoxie.net</a></p>
+  </div>
   <div id="done">
     <p class="big">You're on the list.</p>
     <p>You've been added to the tester list automatically. Now:</p>
@@ -83,7 +102,7 @@ ol li{margin:4px 0}
 
 <h2>What to expect</h2>
 <ul>
-  <li>Android only for now. The game updates through the Play Store like any app.</li>
+  <li>Android updates through the Play Store like any app. On iPhone it plays in Safari from your Home Screen and updates by itself.</li>
   <li>Free, with no purchases during the alpha. Any ads are test ads.</li>
   <li>Your progress may be reset between versions.</li>
   <li>Please don't share screenshots or videos publicly yet.</li>
@@ -95,19 +114,33 @@ ol li{margin:4px 0}
   var ENDPOINT = 'https://script.google.com/macros/s/AKfycbzFlB9c5J6T1tO1BU819e3CJ7sz-N7iz4MCi2U-2uE7TNkNQmv9gbmfKj7UBh2s4psL/exec';
   var f = document.getElementById('f'), msg = document.getElementById('msg'), go = document.getElementById('go');
   function say(t, err) { msg.textContent = t; msg.className = err ? 'err' : ''; }
+  var TXT = {
+    android: ['Google Play email', 'The Google account your Android phone uses for the Play Store (usually a Gmail address).', "I have an Android phone, and I'm fine with All Moxie adding this email to the private tester list."],
+    iphone: ['Email', "Any email you check on your iPhone. We'll send your personal play link there.", "I have an iPhone, and I'm fine with All Moxie adding this email to the private tester list and emailing me my play link."]
+  };
+  Array.prototype.forEach.call(f.querySelectorAll('input[name=phone]'), function (r) {
+    r.addEventListener('change', function () {
+      var t = TXT[f.querySelector('input[name=phone]:checked').value];
+      document.getElementById('elabel').textContent = t[0];
+      document.getElementById('ehint').textContent = t[1];
+      document.getElementById('oktext').textContent = t[2];
+    });
+  });
   f.addEventListener('submit', function (e) {
     e.preventDefault();
     var email = document.getElementById('email').value.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { say('Please enter a valid email address.', true); return; }
     if (!document.getElementById('ok').checked) { say('Please tick the box to confirm.', true); return; }
-    if (document.getElementById('website').value) { f.style.display = 'none'; document.getElementById('done').style.display = 'block'; return; }
+    var iphone = f.querySelector('input[name=phone]:checked').value === 'iphone';
+    var doneId = iphone ? 'done-ios' : 'done';
+    if (document.getElementById('website').value) { f.style.display = 'none'; document.getElementById(doneId).style.display = 'block'; return; }
     go.disabled = true; say('Signing you up…');
     fetch(ENDPOINT, {
       method: 'POST', mode: 'no-cors',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ key: 'starmaw-alpha-v1', email: email })
+      body: JSON.stringify({ key: 'starmaw-alpha-v1', email: email, iphone: iphone })
     }).then(function () {
-      f.style.display = 'none'; document.getElementById('done').style.display = 'block';
+      f.style.display = 'none'; document.getElementById(doneId).style.display = 'block';
     }).catch(function () {
       go.disabled = false; say('That didn’t go through. Check your connection and try again, or email support@allmoxie.net.', true);
     });
