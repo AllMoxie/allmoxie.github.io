@@ -102,14 +102,14 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
 
 <div class="screen" id="rotate"><div><div class="phone"></div><p>Turn your phone sideways to play.</p></div></div>
 
-<script src="v10/game.js"></script>
 <script>
 (function () {
   'use strict';
   // ---- settings for this build ----
   var BUILD = 'v13';                       // folder with this build's files
-  var PCK_PARTS = 6;                       // v10/pck.0 .. pck.5 (encrypted game data)
-  var WASM_PARTS = 2;                      // v10/wasm.0 .. wasm.1 (gzipped engine, split)
+  var PCK_PARTS = 6;                       // BUILD/pck.0 .. pck.5 (encrypted game data)
+  var WASM_PARTS = 2;                      // BUILD/wasm.0 .. wasm.1 (gzipped engine, split)
+  var FIGHTS_KEY = 'starmaw-fights-v1';    // same tag the game uses; load problems go to the fight data sheet
   var ENDPOINT = 'https://script.google.com/macros/s/AKfycbzFlB9c5J6T1tO1BU819e3CJ7sz-N7iz4MCi2U-2uE7TNkNQmv9gbmfKj7UBh2s4psL/exec';
   var GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":BUILD + "/game","experimentalVK":false,"fileSizes":{},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 
@@ -213,6 +213,43 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
   }
 
   var CACHE = 'starmaw-' + BUILD;
+  var stage = 'start';
+
+  // the engine's loader script comes from this build's folder (it used to be fixed to one folder)
+  function loadScript(src) {
+    return new Promise(function (ok, no) {
+      if (window.Engine) return ok();
+      var el = document.createElement('script');
+      el.src = src; el.onload = function () { ok(); };
+      el.onerror = function () { no(new Error('Could not load ' + src)); };
+      document.head.appendChild(el);
+    });
+  }
+
+  // phones on mobile data drop connections now and then: try each file a few times
+  function fetchRetry(url, tries) {
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error('Download failed (' + r.status + ')');
+      return r;
+    }).catch(function (e) {
+      if (tries <= 1) throw e;
+      return new Promise(function (w) { setTimeout(w, 1500); }).then(function () { return fetchRetry(url, tries - 1); });
+    });
+  }
+
+  // tell us (anonymously) how loading went, so we can see iPhone problems without a phone in hand
+  function report(result, detail) {
+    try {
+      var id = load('starmaw_lid');
+      if (!id) { id = 'web-' + Math.random().toString(36).slice(2, 10); store('starmaw_lid', id); }
+      var ua = navigator.userAgent.match(/(iPhone|iPad|Android)[^;)]*|OS [\d_]+|Version\/[\d.]+|Chrome\/\d+/g) || [];
+      var row = { row_id: id + '-' + Date.now(), install: id, at: new Date().toISOString(), build: BUILD,
+        platform: 'web-load', result: result, kind: stage, place: standalone ? 'home screen' : 'browser',
+        detail: (String(detail || '') + ' | ' + ua.join(' ') + ' | mem ' + (navigator.deviceMemory || '?')).slice(0, 120) };
+      fetch(ENDPOINT, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ key: FIGHTS_KEY, rows: [row] }) }).catch(function () {});
+    } catch (e) {}
+  }
   function cachedGet(url, onBytes) {
     // keep downloaded files on the phone so later starts don't download again
     var useCache = 'caches' in window;
@@ -220,8 +257,7 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
     return cacheP.then(function (c) {
       return (c ? c.match(url) : Promise.resolve(null)).then(function (hit) {
         if (hit) return hit.arrayBuffer().then(function (b) { onBytes(b.byteLength, true); return b; });
-        return fetch(url).then(function (r) {
-          if (!r.ok) throw new Error('Download failed (' + r.status + ')');
+        return fetchRetry(url, 3).then(function (r) {
           var reader = r.body && r.body.getReader ? r.body.getReader() : null;
           if (!reader) return r.arrayBuffer().then(function (b) { onBytes(b.byteLength, true); return b; });
           var chunks = [], got = 0;
@@ -235,7 +271,8 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
           return pump().then(function () {
             var all = new Uint8Array(got), o = 0;
             chunks.forEach(function (ch) { all.set(ch, o); o += ch.length; });
-            if (c) c.put(url, new Response(all.slice(0))).catch(function () {});
+            if (c) c.put(url, new Response(new Blob(chunks))).catch(function () {});
+            chunks = null;
             return all.buffer;
           });
         });
@@ -248,7 +285,9 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
     caches.keys().then(function (ks) { ks.forEach(function (k) { if (k.indexOf('starmaw-') === 0 && k !== CACHE) caches.delete(k); }); });
   }
 
+  var needReload = false;   // the engine can only start once per page
   $('play').addEventListener('click', function () {
+    if (needReload) { location.reload(); return; }
     if (started) return;
     started = true;
     $('ready').hidden = true; $('loading').hidden = false; $('lerr').textContent = '';
@@ -256,12 +295,13 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
     var sizes = null;
     function tick(n) { done += n; if (total) $('bar').value = Math.min(1, done / total); }
     var keyBytes = b64key(load('starmaw_k') || '');
-    var engine = new Engine(GODOT_CONFIG);
-    var wasmBuf = null;
+    var engine = null, wasmBuf = null, t0 = Date.now();
 
+    stage = 'sizes';
     fetch(BUILD + '/sizes.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (s) {
       sizes = s; total = s.total;
       $('lmsg').textContent = 'Downloading the game…';
+      stage = 'engine download';
       var gz = [];
       var chain = Promise.resolve();
       for (var i = 0; i < WASM_PARTS; i++) (function (url) {
@@ -270,33 +310,17 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
       return chain.then(function () { return gz; });
     }).then(function (gz) {
       // the engine is stored gzipped and split (GitHub's upload limits); join and unzip it here
+      stage = 'engine unzip';
+      if (typeof DecompressionStream === 'undefined') throw new Error('This iPhone needs iOS 16.4 or newer');
       var ds = new Response(new Blob(gz).stream().pipeThrough(new DecompressionStream('gzip')));
       return ds.arrayBuffer();
     }).then(function (wasm) {
       wasmBuf = wasm;
-      var parts = [];
-      for (var i = 0; i < PCK_PARTS; i++) parts.push(BUILD + '/pck.' + i);
-      // download the parts one after another (gentler on phone memory)
-      var bufs = [];
-      return parts.reduce(function (p, url) {
-        return p.then(function () { return cachedGet(url, tick).then(function (b) { bufs.push(b); }); });
-      }, Promise.resolve()).then(function () { return bufs; });
-    }).then(function (bufs) {
-      $('lmsg').textContent = 'Starting…';
-      $('bar').removeAttribute('value');
-      return crypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['decrypt']).then(function (key) {
-        var out = new Uint8Array(sizes.pck), o = 0;
-        return bufs.reduce(function (p, b, i) {
-          return p.then(function () {
-            var iv = new Uint8Array(b, 0, 12), data = new Uint8Array(b, 12);
-            return crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, data).then(function (plain) {
-              out.set(new Uint8Array(plain), o); o += plain.byteLength; bufs[i] = null;
-            });
-          });
-        }, Promise.resolve()).then(function () { return out; });
-      });
-    }).then(function (pck) {
+      stage = 'engine script';
+      return loadScript(BUILD + '/game.js');
+    }).then(function () {
       // hand the engine its (unzipped) wasm when it asks for it
+      stage = 'engine start';
       var realFetch = window.fetch;
       window.fetch = function (input, init) {
         var url = typeof input === 'string' ? input : (input && input.url) || '';
@@ -306,6 +330,31 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
         }
         return realFetch.apply(this, arguments);
       };
+      engine = new Engine(GODOT_CONFIG);
+      return engine.init(BUILD + '/game');   // the engine is ready before the big game file comes in (less memory at once)
+    }).then(function () {
+      // download each part and unlock it straight away, so only one locked part is held at a time
+      stage = 'game download';
+      return crypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['decrypt']).then(function (key) {
+        var out = new Uint8Array(sizes.pck), o = 0;
+        var chain = Promise.resolve();
+        for (var i = 0; i < PCK_PARTS; i++) (function (url) {
+          chain = chain.then(function () {
+            return cachedGet(url, tick).then(function (b) {
+              stage = 'unlock';
+              var iv = new Uint8Array(b, 0, 12), data = new Uint8Array(b, 12);
+              return crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, data);
+            }).then(function (plain) {
+              out.set(new Uint8Array(plain), o); o += plain.byteLength;
+              stage = 'game download';
+            });
+          });
+        })(BUILD + '/pck.' + i);
+        return chain.then(function () { return out; });
+      });
+    }).then(function (pck) {
+      $('lmsg').textContent = 'Starting…';
+      $('bar').removeAttribute('value');
       // Godot sizes its canvas to the whole window; on iPhones with a notch or Dynamic Island that puts
       // buttons under it, so the game is told the window is the safe area instead (the canvas sits inside it)
       var safe = $('safe');
@@ -313,13 +362,13 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
         Object.defineProperty(window, 'innerWidth', { configurable: true, get: function () { return safe.clientWidth || document.documentElement.clientWidth; } });
         Object.defineProperty(window, 'innerHeight', { configurable: true, get: function () { return safe.clientHeight || document.documentElement.clientHeight; } });
       } catch (e) {}
-      return engine.init(BUILD + '/game').then(function () {
-        return engine.preloadFile(pck.buffer, 'game.pck');
-      }).then(function () {
+      stage = 'game start';
+      return Promise.resolve(engine.preloadFile(pck.buffer, 'game.pck')).then(function () {
         pck = null;
         return engine.start({ args: ['--main-pack', 'game.pck'], canvas: $('canvas') });
       });
     }).then(function () {
+      report('load_ok', Math.round((Date.now() - t0) / 1000) + ' s');
       show(null);
       cleanOldCaches();
       $('canvas').focus();
@@ -328,9 +377,11 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
       started = false;
       $('loading').hidden = true; $('ready').hidden = false;
       var m = String(err && err.message || err);
+      report('load_error', m);
+      if (engine) needReload = true;
       $('lerr').textContent = /OperationError|decrypt/i.test(m)
         ? "The game files didn't unlock. Close Starmaw and open it again from your link."
-        : "Starmaw couldn't start: " + m + ". Check your connection and try again.";
+        : "Starmaw couldn't start (" + stage + "): " + m + ". Check your connection and try again.";
     });
   });
 
