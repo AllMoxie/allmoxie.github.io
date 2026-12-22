@@ -95,7 +95,7 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
   <div id="loading" hidden>
     <p id="lmsg">Loading…</p>
     <progress id="bar" max="1" value="0"></progress>
-    <p class="small muted" id="lhint">The first start downloads about 57 MB. After that it starts from your phone.</p>
+    <p class="small muted" id="lhint">The first start downloads about 67 MB. After that it starts from your phone.</p>
   </div>
   <p id="lerr" class="err" role="alert"></p>
 </div></div>
@@ -106,8 +106,8 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
 (function () {
   'use strict';
   // ---- settings for this build ----
-  var BUILD = 'v13';                       // folder with this build's files
-  var PCK_PARTS = 6;                       // BUILD/pck.0 .. pck.5 (encrypted game data)
+  var BUILD = 'v15';                       // folder with this build's files
+  var PCK_PARTS = 8;                       // BUILD/pck.0 .. pck.7 (encrypted game data)
   var WASM_PARTS = 2;                      // BUILD/wasm.0 .. wasm.1 (gzipped engine, split)
   var FIGHTS_KEY = 'starmaw-fights-v1';    // same tag the game uses; load problems go to the fight data sheet
   var ENDPOINT = 'https://script.google.com/macros/s/AKfycbzFlB9c5J6T1tO1BU819e3CJ7sz-N7iz4MCi2U-2uE7TNkNQmv9gbmfKj7UBh2s4psL/exec';
