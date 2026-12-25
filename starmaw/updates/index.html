@@ -77,11 +77,14 @@ const el = (tag, text, cls) => { const e = document.createElement(tag); if (text
 const day = d => { const [y, m, n] = d.split('-'); return new Date(y, m - 1, n).toLocaleDateString('en-US', {year: 'numeric', month: 'long', day: 'numeric'}); };
 const list = document.getElementById('list'), jump = document.getElementById('jump');
 
+// version = Google's number, which sorts the list; name = what players see (0.18, 0.18.1)
+const name = u => u.name || 'v' + u.version;
+
 const card = (u, newest) => {
   const box = el('article', '', 'v' + (newest ? ' new' : u.private ? ' old' : '')), inner = el('div', '', 'in'), top = el('div', '', 'top');
   box.id = 'v' + u.version;
   const h = el('h2'), when = el('time', day(u.date));
-  h.append(el('b', 'v' + u.version), u.title);
+  h.append(el('b', name(u)), u.title);
   when.dateTime = u.date;
   top.append(h, when);
   if (newest) top.append(el('span', 'Newest', 'tag'));
@@ -102,11 +105,11 @@ fetch('updates.json', {cache: 'no-cache'}).then(r => { if (!r.ok) throw r.status
   all.forEach((u, n) => {
     if (u.version === 13) {
       const era = el('h2', 'Before 3D', 'era');
-      era.append(el('small', 'Up to version 13, Starmaw was a 2D game.'));
+      era.append(el('small', 'Up to version 0.13, Starmaw was a 2D game.'));
       list.append(era);
     }
     list.append(card(u, n === 0));
-    const a = el('a', 'Version ' + u.version);
+    const a = el('a', 'Version ' + name(u));
     a.href = '#v' + u.version;
     jump.append(a);
   });
