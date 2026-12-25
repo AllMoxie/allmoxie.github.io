@@ -1,0 +1,92 @@
+[
+ {"version": 17, "date": "2026-12-23", "title": "Update reminder", "groups": [
+  {"name": "New", "items": ["On Android, the game tells you when a newer version is out and takes you to it."]}
+ ]},
+ {"version": 16, "date": "2026-12-23", "title": "Take Sol from the Rustline", "groups": [
+  {"name": "New", "items": [
+   "A new opening: you arrive through a jump, Sable joins you as a hologram and the Rustline hail you before the first fight.",
+   "Sol belongs to the Rustline. Clear the guards and take the Orbital Yard to open the way out.",
+   "Board stations and ships on foot, over your captain's shoulder, with crew beside you and cover to use.",
+   "Dock at stations you own. Hail the station while docked to repair everything for scrap.",
+   "A scanner shows who guards each place before you warp there."
+  ]},
+  {"name": "Fighting", "items": [
+   "Enemy ships carry real guns. The Rustline guns you see are the ones you can build on your own ship.",
+   "Guns only fire from the side that faces the target, and your lasers turn to track it.",
+   "New numbers for every gun. Artillery hits hardest, but one shell can never take more than a third of a ship.",
+   "Every room has its own armor. Enemy captains have their own styles, tricks and desperate last moves.",
+   "Missiles can be built after you scrap your first missile ship.",
+   "Each place you take in Sol makes the guards that are left stronger.",
+   "Enemies can boost too, and you can see their engines flare when they do."
+  ]},
+  {"name": "Building your ship", "items": [
+   "A new builder with your scrap and parts on the left and sliders on the right.",
+   "Upgrades can be seen on the hull and grow into the Maw over your next fights.",
+   "Your crew walk to their seats and work there.",
+   "Between fights, scrap repairs armor. The hull is only repaired at a dock."
+  ]},
+  {"name": "Controls and menus", "items": [
+   "Fight buttons sit in the corner around a big Boost button.",
+   "Hold a finger on empty space to drop your target.",
+   "The screen turns with your phone, either way round.",
+   "The game saves itself as you play."
+  ]}
+ ]},
+ {"version": 15, "date": "2026-12-21", "title": "Starmaw goes 3D", "groups": [
+  {"name": "New", "items": [
+   "Starmaw is now a full 3D game. This version replaces the old one.",
+   "Fly the Maw around planets, moons and stations, warp across the system and jump to other stars.",
+   "Seven kinds of Rustline ship, from the small Skiff to the Dreadnought.",
+   "Catch a crippled ship with your claws, board it and tear it apart for scrap.",
+   "Use a race's scrap to build that race's rooms, guns and upgrades onto the Maw.",
+   "Train captured crew or join them to the hive."
+  ]},
+  {"name": "Fighting", "items": [
+   "Shots hit or miss by distance, gun type and how fast the ships cross each other.",
+   "Knock out the helm, shields or guns to capture a ship. Destroy its reactor and you lose the prize."
+  ]},
+  {"name": "Behind the scenes", "items": ["A newer game engine, with crash reports that help us find problems."]}
+ ]},
+ {"version": 14, "date": "2026-12-21", "title": "First 3D build", "private": true, "groups": [
+  {"name": "New", "items": ["The first 3D version, tried out by us before testers got it in version 15."]}
+ ]},
+ {"version": 13, "date": "2026-12-17", "title": "Better tester statistics", "groups": [
+  {"name": "Behind the scenes", "items": ["If you share anonymous statistics, they now cover hub visits, screens and tutorial steps.", "Nothing changed in the game itself."]}
+ ]},
+ {"version": 12, "date": "2026-12-17", "title": "A clearer tutorial", "groups": [
+  {"name": "Tutorial", "items": ["Sable explains every step in plain words."]},
+  {"name": "Balance", "items": ["Small balance fixes."]}
+ ]},
+ {"version": 11, "date": "2026-12-17", "title": "Learn to board", "groups": [
+  {"name": "Tutorial", "items": ["Your first fight teaches boarding: the enemy can't be destroyed until you've captured one.", "Sable explains why it pays to board a ship before it's destroyed."]},
+  {"name": "Balance", "items": ["Small balance fixes."]}
+ ]},
+ {"version": 10, "date": "2026-12-16", "title": "The private alpha opens", "groups": [
+  {"name": "New", "items": ["The first version for alpha testers.", "You can choose to share anonymous fight statistics. The game asks once, and you can change it in Settings."]},
+  {"name": "Balance", "items": ["Small balance fixes."]}
+ ]},
+ {"version": 9, "date": "2026-12-16", "title": "Bigger controls, fairer enemies", "private": true, "groups": [
+  {"name": "Fighting", "items": ["Bigger fight buttons and a round range dial.", "You can board from any distance once their shields are down."]},
+  {"name": "Balance", "items": ["Tougher enemies bring more guns instead of huge single hits.", "Hits on the shield room wear a shield down until damage leaks through."]},
+  {"name": "Upgrades", "items": ["Tuned lasers: a new permanent upgrade for your two starting lasers.", "The rebirth screen fits when you hold the phone sideways."]}
+ ]},
+ {"version": 8, "date": "2026-12-14", "title": "Wrecked rooms stop working", "private": true, "groups": [
+  {"name": "Fighting", "items": ["A wrecked room does nothing until crew repair it.", "Rooms without power turn grey and wrecked rooms blink red."]},
+  {"name": "Balance", "items": ["The first fights after Sol are less brutal."]}
+ ]},
+ {"version": 7, "date": "2026-12-14", "title": "Claws take turns", "private": true, "groups": [
+  {"name": "Look", "items": ["The two claws tear a ship apart one after the other instead of together."]},
+  {"name": "Rules", "items": ["The retry after death needs an ad to load. No ad, no retry."]}
+ ]},
+ {"version": 6, "date": "2026-12-14", "title": "Update prompt", "private": true, "groups": [
+  {"name": "New", "items": ["The game tells you when a new version is ready."]},
+  {"name": "Fixes", "items": ["Fixed a bug with crew in the stasis pods."]}
+ ]},
+ {"version": 5, "date": "2026-12-14", "title": "Saved games", "private": true, "groups": [
+  {"name": "New", "items": ["Your game is saved.", "Once per run you can retry the battle that killed you.", "A travel icon shows your trip on the map."]},
+  {"name": "Fixes", "items": ["Several map fixes."]}
+ ]},
+ {"version": 4, "date": "2026-12-14", "title": "The first Starmaw", "private": true, "groups": [
+  {"name": "New", "items": ["The first version on Google Play, drawn in 2D.", "Beat a ship, take its rooms and crew, and build them into the Maw.", "The whole Milky Way to conquer, with its own music for battles, planets and pirates.", "Sable guides you through your first steps."]}
+ ]}
+]
