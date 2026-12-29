@@ -1,5 +1,21 @@
 [
  {
+  "version": 19,
+  "name": "0.18.1",
+  "date": "2026-12-29",
+  "title": "Fixes for 0.18",
+  "groups": [
+   {
+    "name": "Fixed",
+    "items": [
+     "Dying always leaves a way back. The race in that system gathers new ships and takes some of its easiest places back, so you can earn scrap and guns again. If you lost all your guns behind Sol's locked gate, they come as soon as you load that game.",
+     "Station defenders you've beaten stay beaten after you die. A station you owned and lost gets all of its defenders back.",
+     "The screen after a death shows everything you lost and what you kept."
+    ]
+   }
+  ]
+ },
+ {
   "version": 18,
   "name": "0.18",
   "date": "2026-12-29",
