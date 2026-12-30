@@ -1,5 +1,29 @@
 [
  {
+  "version": 20,
+  "name": "0.18.2",
+  "date": "2026-12-30",
+  "title": "A way out of Sol, spare crew and fewer freezes",
+  "groups": [
+   {
+    "name": "New",
+    "items": [
+     "A station can hold up to 10 of your crew. Three run it, and the rest are spares: they walk around inside, step in when someone leaves, and can come back to your ship any time."
+    ]
+   },
+   {
+    "name": "Fixed",
+    "items": [
+     "No more dead end in Sol. When only the Orbital Yard is left and the gate is still locked, Rustline ships come looking for you while you fly, one at a time. They pay normal scrap until you're back on your feet, and very little after that.",
+     "A badly damaged hull mends to half for free while you're docked at a station that can repair you.",
+     "Getting the game ready takes less work, most of all the first time you open it after an update.",
+     "The game no longer gets new parts ready in the middle of a fight, which could freeze the picture for seconds.",
+     "The picture no longer stands still for a moment as your ship blows apart."
+    ]
+   }
+  ]
+ },
+ {
   "version": 19,
   "name": "0.18.1",
   "date": "2026-12-29",
