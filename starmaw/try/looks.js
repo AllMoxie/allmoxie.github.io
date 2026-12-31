@@ -39,7 +39,7 @@ window.Looks = (function () {
     fail(gl, 'look', log); return false;
   };
 
-  it.learn = function (list) { list.forEach(function (l) { l.k = keyOf(gl2.VERTEX_SHADER + print(l.v()), gl2.FRAGMENT_SHADER + print(l.f()), l.b, l.t); about.set(l.k, l); }); };
+  it.learn = function (list) { it.known = list; list.forEach(function (l) { l.k = keyOf(gl2.VERTEX_SHADER + print(l.v()), gl2.FRAGMENT_SHADER + print(l.f()), l.b, l.t); about.set(l.k, l); }); };
   var gl2 = WebGL2RenderingContext;
   // AT_ONCE under way at a time: all at once is what made the iPhone drop the picture
   var AT_ONCE = 6;
@@ -62,6 +62,10 @@ window.Looks = (function () {
     });
   };
 
+  // The engine writes this extension into every shader, but Safari hasn't got it: without it the list is right for every browser.
+  P.getExtension = function (n) { return /multiview/.test(n) ? null : o.getExtension.call(this, n); };
+  P.getSupportedExtensions = function () { var l = o.getSupportedExtensions.call(this); return l && l.filter(function (n) { return !/multiview/.test(n); }); };
+
   // ---- what the game sees ----
   P.createShader = function (t) { return { _type: t, _src: '', _k: '' }; };
   P.shaderSource = function (s, src) { s._src = src; s._k = s._type + print(src); };
@@ -81,8 +85,14 @@ window.Looks = (function () {
     p._k = keyOf(v._k, f._k, p._b, p._t); p._v = v._src; p._f = f._src; it.asked++;
     p._sh.forEach(function (s) { s._src = null; }); p._sh = null;
     p._about = about.get(p._k);
-    if (!p._about) { it.late++; real(this, p); if (p._real) p._about = ask(this, p._real); }
+    if (!p._about) { it.late++; if (it.late === 5) it.odd = strange(p); real(this, p); if (p._real) p._about = ask(this, p._real); }
     if (it.keep) { p._note = { v: p._v, f: p._f, b: p._b, t: p._t, a: p._about, n: 0 }; it.list.push(p._note); }
+  };
+  // for the records: which lines of a look that isn't on the list are in none that are
+  var strange = function (p) {
+    if (!it.known) return 'no list';
+    var all = new Set(); it.known.slice(0, 150).forEach(function (l) { (l.v() + '\n' + l.f()).split('\n').forEach(function (x) { all.add(x); }); });
+    return (p._v + '\n' + p._f).split('\n').filter(function (x) { return !all.has(x); }).slice(0, 4).join(' / ').slice(0, 160) || 'same lines';
   };
   var ask = function (gl, r) {
     var u = [], b = [], i, n = o.getProgramParameter.call(gl, r, gl.ACTIVE_UNIFORMS) || 0, m = o.getProgramParameter.call(gl, r, gl.ACTIVE_UNIFORM_BLOCKS) || 0;
