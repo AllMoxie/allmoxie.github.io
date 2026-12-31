@@ -87,12 +87,13 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
 
 <div class="screen" id="rotate"><div><div class="phone"></div><p>Turn your phone sideways to play.</p></div></div>
 
-<script src="looks.js?v=4"></script>
+<script src="looks.js?v=5"></script>
 <script>
 (function () {
   'use strict';
   // ---- settings for this build ----
   var BUILD = 'b639';                       // folder with this build's files
+  var FIX = 'fix1';                         // BUILD/FIX: what changed since BUILD, so phones don't download it all again ('' = nothing)
   var PCK_PARTS = 14;                      // BUILD/pck.0 .. pck.13 (encrypted game data)
   var WASM_PARTS = 2;                      // BUILD/wasm.0 .. wasm.1 (gzipped engine, split)
   var FIGHTS_KEY = 'starmaw-fights-v1';    // same tag the game uses; load problems go to the fight data sheet
@@ -300,7 +301,7 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
     var engine = null, wasmBuf = null, t0 = Date.now();
 
     gl = $('canvas').getContext('webgl2', GL_AS);   // the game gets this same one later
-    var looks = cachedGet(BUILD + '/looks3', function () {}).then(function (b) {      // locked like the game's files
+    var looks = cachedGet(BUILD + '/looks4', function () {}).then(function (b) {      // locked like the game's files
         return crypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['decrypt']).then(function (key) {
           return crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(b, 0, 12) }, key, new Uint8Array(b, 12)); });
       }).then(function (b) { return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).json(); })
@@ -346,21 +347,27 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
       // download each part and unlock it straight away, so only one locked part is held at a time
       stage = 'game download';
       return crypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['decrypt']).then(function (key) {
-        var out = new Uint8Array(sizes.pck), o = 0;
-        var chain = Promise.resolve();
+        var out = null, o = 0, fix = null;
+        var open = function (b) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(b, 0, 12) }, key, new Uint8Array(b, 12)); };
+        var chain = (FIX ? cachedGet(BUILD + '/' + FIX, function () {}).then(open).then(function (b) {
+          return new Response(new Response(b).body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer(); }).then(function (b) {
+          var n = new DataView(b).getUint32(0, true);
+          fix = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); fix.data = new Uint8Array(b, 4 + n); }) : Promise.resolve())
+          .then(function () { out = new Uint8Array(fix ? fix.size : sizes.pck); });
         for (var i = 0; i < PCK_PARTS; i++) (function (url) {
           chain = chain.then(function () {
             return cachedGet(url, tick).then(function (b) {
               stage = 'unlock';
-              var iv = new Uint8Array(b, 0, 12), data = new Uint8Array(b, 12);
-              return crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, data);
+              return open(b);
             }).then(function (plain) {
               out.set(new Uint8Array(plain), o); o += plain.byteLength;
               stage = 'game download';
             });
           });
         })(BUILD + '/pck.' + i);
-        return chain.then(function () { return out; });
+        return chain.then(function () {
+          if (fix) { var at = 0; fix.parts.forEach(function (p) { out.set(fix.data.subarray(at, at + p[1]), p[0]); at += p[1]; }); fix = null; }
+          return out; });
       });
     }).then(function (pck) {
       $('lmsg').textContent = 'Starting…';

@@ -66,6 +66,9 @@ window.Looks = (function () {
   P.getExtension = function (n) { return /multiview/.test(n) ? null : o.getExtension.call(this, n); };
   P.getSupportedExtensions = function () { var l = o.getSupportedExtensions.call(this); return l && l.filter(function (n) { return !/multiview/.test(n); }); };
 
+  // iPhones let a shader have this much, others more, and the engine writes its numbers by it: the iPhone's for all
+  P.getParameter = function (w) { var v = o.getParameter.call(this, w); return w === gl2.MAX_UNIFORM_BLOCK_SIZE ? Math.min(v, 16384) : v; };
+
   // ---- what this phone needed that wasn't on the list: kept on the phone, and prepared like the rest from the next start on
   var db = null, tag = '';
   it.drew = [];                                    // for the records: short names of the ones drawn without having been prepared
