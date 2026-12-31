@@ -66,7 +66,7 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
     <li>Open <b>Starmaw</b> from your Home Screen and turn your phone sideways.</li>
   </ol>
   <p class="small muted">Do this from the link you were sent, so the Home Screen icon remembers you.</p>
-  <div class="row"><button class="quiet" id="anyway">Play in Safari instead</button></div>
+  <div class="row"><button class="quiet" id="anyway">Play in Safari, with the bar</button></div>
 </div></div>
 
 <!-- 4. ready / loading -->
@@ -87,7 +87,7 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
 
 <div class="screen" id="rotate"><div><div class="phone"></div><p>Turn your phone sideways to play.</p></div></div>
 
-<script src="looks.js"></script>
+<script src="looks.js?v=2"></script>
 <script>
 (function () {
   'use strict';
@@ -137,11 +137,11 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
   function begin() { if (/^[\w-]{43}$/.test(token || '')) ready(); else show('s-denied'); }
 
   function ready() {
-    if (ios && !standalone && !load('smtry_safari')) { show('s-install'); return; }
+    if (ios && !standalone) { show('s-install'); return; }
     show('s-load');
   }
 
-  $('anyway').addEventListener('click', function () { store('smtry_safari', '1'); show('s-load'); });
+  $('anyway').addEventListener('click', function () { show('s-load'); });
   // ---- download, unscramble, start ----
   function b64key(s) {
     s = s.replace(/-/g, '+').replace(/_/g, '/');
@@ -151,6 +151,10 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
     return out;
   }
 
+  var plainAlert = window.alert;             // the engine's own popup about it can't help anyone
+  window.alert = function (t) { if (!/context lost/i.test(t)) plainAlert.call(window, t); };
+  var kept = 0, files = 0, noRoom = '';     // how much came from the phone's own copy
+  var LOST = 'The phone shut the graphics off. Close Starmaw fully, wait a few seconds, then open it again.';
   var CACHE = 'smtry-' + BUILD;              // never 'starmaw-': the testers' page clears those
   var stage = 'start';
 
@@ -195,6 +199,7 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
     var cacheP = useCache ? caches.open(CACHE).catch(function () { return null; }) : Promise.resolve(null);
     return cacheP.then(function (c) {
       return (c ? c.match(url) : Promise.resolve(null)).then(function (hit) {
+        files++; if (hit) kept++;
         if (hit) return hit.arrayBuffer().then(function (b) { onBytes(b.byteLength, true); return b; });
         return fetchRetry(url, 3).then(function (r) {
           var reader = r.body && r.body.getReader ? r.body.getReader() : null;
@@ -210,9 +215,9 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
           return pump().then(function () {
             var all = new Uint8Array(got), o = 0;
             chunks.forEach(function (ch) { all.set(ch, o); o += ch.length; });
-            if (c) c.put(url, new Response(new Blob(chunks))).catch(function () {});
             chunks = null;
-            return all.buffer;
+            if (!c) return all.buffer;
+            return c.put(url, new Response(all)).catch(function (e) { noRoom = String(e && e.name || e); }).then(function () { return all.buffer; });
           });
         });
       });
@@ -224,8 +229,9 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
     caches.keys().then(function (ks) { ks.forEach(function (k) { if (k.indexOf('smtry-') === 0 && k !== CACHE) caches.delete(k); }); });
   }
 
+  var gl = null;
   var GL_AS = {alpha:false,depth:true,stencil:false,antialias:false,premultipliedAlpha:true,preserveDrawingBuffer:true,powerPreference:"default",failIfMajorPerformanceCaveat:false,desynchronized:false};
-  var looksMs = 0;
+  var looksMs = 0, looksDone = 0;
   // every 20 s for the first 20 minutes: how smoothly it runs, how long it stood still for looks, and the game's memory
   var frames = 0, worst = 0, lastAt = 0, mem = null;
   ['instantiate', 'instantiateStreaming'].forEach(function (n) {
@@ -234,16 +240,20 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
       var e = (r.instance || r).exports; for (var k in e) if (e[k] instanceof WebAssembly.Memory) mem = e[k]; return r; }); };
   });
   function watch() {
-    var from = performance.now(), n = 0, since = from;
+    var from = performance.now(), n = 0, since = from, told = 0;
     (function tick(t) { if (lastAt && t) { frames++; worst = Math.max(worst, t - lastAt); } lastAt = t || 0; requestAnimationFrame(tick); })();
     document.addEventListener('visibilitychange', function () { lastAt = 0; frames = 0; worst = 0; since = performance.now(); });
-    $('canvas').addEventListener('webglcontextlost', function () { report('load_error', 'graphics context lost'); });
+    $('canvas').addEventListener('webglcontextlost', function () { report('load_error', 'picture lost at ' + Math.round((performance.now() - from) / 1000) + 's drawn ' + Looks.drawn + '/' + Looks.asked);
+      if (window.starmawIntro) window.starmawIntro.mayEnd();
+      document.querySelectorAll('body > div[style*="z-index: 1000"]').forEach(function (e) { e.remove(); });      // the startup video would hide it
+      $('lerr').textContent = LOST; $('loading').hidden = true; $('ready').hidden = false; needReload = true; $('play').textContent = 'START AGAIN'; show('s-load'); });
     stage = 'playing';
     var timer = setInterval(function () {
       if (document.hidden) return;
       var now = performance.now();
       report('beat', Math.round((now - from) / 1000) + 's fps ' + Math.round(frames * 1000 / (now - since)) + ' worst ' + Math.round(worst) + ' heap ' + (mem ? Math.round(mem.buffer.byteLength / 1048576) : 0)
-        + ' looks ' + Looks.used + '/' + Looks.seen + ' late ' + Looks.late + ' stall ' + Math.round(Looks.stall));
+        + ' drawn ' + Looks.drawn + '/' + Looks.asked + ' hit ' + Looks.hit + ' late ' + Looks.late + ' stall ' + Math.round(Looks.stall));
+      while (told < Looks.failed.length) report('load_error', Looks.failed[told++]);
       frames = 0; worst = 0; since = now;
       if (++n >= 60) clearInterval(timer);
     }, 20000);
@@ -267,16 +277,18 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
     var keyBytes = b64key(token);
     var engine = null, wasmBuf = null, t0 = Date.now();
 
-    var gl = $('canvas').getContext('webgl2', GL_AS);   // the game gets this same one later
-    var looks = cachedGet(BUILD + '/looks', function () {}).then(function (b) {      // locked like the game's files
+    gl = $('canvas').getContext('webgl2', GL_AS);   // the game gets this same one later
+    var looks = cachedGet(BUILD + '/looks2', function () {}).then(function (b) {      // locked like the game's files
         return crypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['decrypt']).then(function (key) {
           return crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(b, 0, 12) }, key, new Uint8Array(b, 12)); });
       }).then(function (b) { return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).json(); })
-      .then(function (d) { return gl && Looks.ahead(gl, Looks.unpack(d)); }).catch(function (e) { console.warn('looks: ' + e); });
+      .then(function (d) { var l = Looks.unpack(d); Looks.learn(l); return gl && Looks.build(gl, l, function (k) { looksDone = k; }); }).catch(function (e) { console.warn('looks: ' + e); });
     stage = 'sizes';
     fetch(BUILD + '/sizes.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (s) {
       sizes = s; total = s.total;
-      $('lmsg').textContent = 'Downloading the game…';
+      $('lmsg').textContent = 'Loading the game…';
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});     // asks the phone to keep the copy
+      var words = setInterval(function () { if (stage === 'looks' || stage === 'game start' || !started) { clearInterval(words); return; } if (files) $('lmsg').textContent = kept === files ? 'Loading from your phone…' : 'Downloading the game (only the first time)…'; }, 300);
       stage = 'engine download';
       var gz = [];
       var chain = Promise.resolve();
@@ -339,15 +351,8 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
         Object.defineProperty(window, 'innerHeight', { configurable: true, get: function () { return safe.clientHeight || document.documentElement.clientHeight; } });
       } catch (e) {}
       stage = 'looks';
-      // give the graphics chip a moment for what it hasn't finished, up to 40 s
-      return looks.then(function () { return new Promise(function (ok) {
-        var from = Date.now();
-        (function look() {
-          var k = gl ? Looks.finished(gl) : 1;
-          $('lmsg').textContent = 'Getting the picture ready'; $('bar').value = k;
-          if (k >= 1 || Date.now() - from > 40000) { looksMs = Date.now() - from; ok(); } else setTimeout(look, 200);
-        })();
-      }); }).then(function () { return pck; });
+      var from = Date.now(), show = setInterval(function () { $('lmsg').textContent = 'Getting the picture ready'; $('bar').value = looksDone; }, 200);
+      return looks.then(function () { clearInterval(show); looksMs = Date.now() - from; if (gl && gl.isContextLost()) throw new Error('PICTURE'); return pck; });
     }).then(function (pck) {
       $('lmsg').textContent = 'Starting…'; $('bar').removeAttribute('value');
       stage = 'game start';
@@ -356,7 +361,7 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
         return engine.start({ args: ['--main-pack', 'game.pck'], canvas: $('canvas') });
       });
     }).then(function () {
-      report('load_ok', Math.round((Date.now() - t0) / 1000) + ' s looks ' + Looks.ready + ' ' + looksMs + ' ms');
+      report('load_ok', Math.round((Date.now() - t0) / 1000) + ' s looks ' + Looks.ahead + ' waited ' + looksMs + ' saved ' + kept + '/' + files + ' ' + noRoom);
       watch();
       show(null);
       cleanOldCaches();
@@ -368,6 +373,7 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
       var m = String(err && err.message || err);
       report('load_error', m);
       if (engine) needReload = true;
+      if (gl && gl.isContextLost()) { $('lerr').textContent = LOST; $('play').textContent = 'START AGAIN'; return; }
       $('lerr').textContent = /OperationError|decrypt/i.test(m)
         ? "The game files didn't unlock. Close Starmaw and open it again from your link."
         : "Starmaw couldn't start (" + stage + "): " + m + ". Check your connection and try again.";
