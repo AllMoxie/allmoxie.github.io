@@ -87,7 +87,7 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
 
 <div class="screen" id="rotate"><div><div class="phone"></div><p>Turn your phone sideways to play.</p></div></div>
 
-<script src="looks.js?v=2"></script>
+<script src="looks.js?v=3"></script>
 <script>
 (function () {
   'use strict';
@@ -254,14 +254,19 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
       report('beat', Math.round((now - from) / 1000) + 's fps ' + Math.round(frames * 1000 / (now - since)) + ' worst ' + Math.round(worst) + ' heap ' + (mem ? Math.round(mem.buffer.byteLength / 1048576) : 0)
         + ' drawn ' + Looks.drawn + '/' + Looks.asked + ' hit ' + Looks.hit + ' late ' + Looks.late + ' stall ' + Math.round(Looks.stall));
       while (told < Looks.failed.length) report('load_error', Looks.failed[told++]);
+      if (Looks.odd) { report('beat', 'odd ' + Looks.odd); Looks.odd = ''; }
       frames = 0; worst = 0; since = now;
       if (++n >= 60) clearInterval(timer);
     }, 20000);
   }
   // the ready-made test game comes with this page
   var plainFetch = window.fetch;
+  var setups = fetchRetry(BUILD + '/setups.json', 4).then(function (r) { return r.text(); });
+  setups.catch(function () {});
   window.fetch = function (input, init) {
-    if (/rpc\/test_setup$/.test(String(input && input.url || input))) return plainFetch(BUILD + '/setups.json');
+    // handed over unpacked: the website sends it compressed, and the engine would try to unpack it a second time
+    if (/rpc\/test_setup$/.test(String(input && input.url || input))) return setups.then(function (t) {
+      return new Response(t, { status: 200, headers: { 'Content-Type': 'application/json' } }); });
     return plainFetch.apply(window, arguments);
   };
 
@@ -278,7 +283,7 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
     var engine = null, wasmBuf = null, t0 = Date.now();
 
     gl = $('canvas').getContext('webgl2', GL_AS);   // the game gets this same one later
-    var looks = cachedGet(BUILD + '/looks2', function () {}).then(function (b) {      // locked like the game's files
+    var looks = cachedGet(BUILD + '/looks3', function () {}).then(function (b) {      // locked like the game's files
         return crypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['decrypt']).then(function (key) {
           return crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(b, 0, 12) }, key, new Uint8Array(b, 12)); });
       }).then(function (b) { return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).json(); })
