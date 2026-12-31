@@ -93,7 +93,7 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
   'use strict';
   // ---- settings for this build ----
   var BUILD = 'b639';                       // folder with this build's files
-  var FIX = 'fix1';                         // BUILD/FIX: what changed since BUILD, so phones don't download it all again ('' = nothing)
+  var FIX = 'fix2';                         // BUILD/FIX: what changed since BUILD, so phones don't download it all again ('' = nothing)
   var PCK_PARTS = 14;                      // BUILD/pck.0 .. pck.13 (encrypted game data)
   var WASM_PARTS = 2;                      // BUILD/wasm.0 .. wasm.1 (gzipped engine, split)
   var FIGHTS_KEY = 'starmaw-fights-v1';    // same tag the game uses; load problems go to the fight data sheet
@@ -187,7 +187,7 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
       var id = load('smtry_lid');
       if (!id) { id = 'try-' + Math.random().toString(36).slice(2, 10); store('smtry_lid', id); }
       var ua = navigator.userAgent.match(/(iPhone|iPad|Android)[^;)]*|OS [\d_]+|Version\/[\d.]+|Chrome\/\d+/g) || [];
-      var row = { row_id: id + '-' + Date.now(), install: id, at: new Date().toISOString(), build: BUILD,
+      var row = { row_id: id + '-' + Date.now(), install: id, at: new Date().toISOString(), build: 'test 643',
         platform: 'web-load', result: result, kind: 'try ' + stage, place: standalone ? 'home screen' : 'browser',
         detail: (String(detail || '') + ' | ' + ua.join(' ') ).slice(0, 120) };
       fetch(ENDPOINT, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -301,7 +301,7 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
     var engine = null, wasmBuf = null, t0 = Date.now();
 
     gl = $('canvas').getContext('webgl2', GL_AS);   // the game gets this same one later
-    var looks = cachedGet(BUILD + '/looks4', function () {}).then(function (b) {      // locked like the game's files
+    var looks = cachedGet(BUILD + '/looks5', function () {}).then(function (b) {      // locked like the game's files
         return crypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['decrypt']).then(function (key) {
           return crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(b, 0, 12) }, key, new Uint8Array(b, 12)); });
       }).then(function (b) { return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).json(); })
