@@ -87,7 +87,7 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
 
 <div class="screen" id="rotate"><div><div class="phone"></div><p>Turn your phone sideways to play.</p></div></div>
 
-<script src="looks.js?v=3"></script>
+<script src="looks.js?v=4"></script>
 <script>
 (function () {
   'use strict';
@@ -232,6 +232,11 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
   var gl = null;
   var GL_AS = {alpha:false,depth:true,stencil:false,antialias:false,premultipliedAlpha:true,preserveDrawingBuffer:true,powerPreference:"default",failIfMajorPerformanceCaveat:false,desynchronized:false};
   var looksMs = 0, looksDone = 0;
+  // pictures per second this phone gives a page that does nothing: 30 means Low Power Mode, not a slow game
+  var rate = 0;
+  (function () { var n = 0, from = 0; requestAnimationFrame(function f(t) {
+    if (started) return; if (!from) from = t; else n++;
+    if (t - from < 1000) requestAnimationFrame(f); else rate = Math.round(n * 1000 / (t - from)); }); })();
   // every 20 s for the first 20 minutes: how smoothly it runs, how long it stood still for looks, and the game's memory
   var frames = 0, worst = 0, lastAt = 0, mem = null;
   ['instantiate', 'instantiateStreaming'].forEach(function (n) {
@@ -243,7 +248,7 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
     var from = performance.now(), n = 0, since = from, told = 0;
     (function tick(t) { if (lastAt && t) { frames++; worst = Math.max(worst, t - lastAt); } lastAt = t || 0; requestAnimationFrame(tick); })();
     document.addEventListener('visibilitychange', function () { lastAt = 0; frames = 0; worst = 0; since = performance.now(); });
-    $('canvas').addEventListener('webglcontextlost', function () { report('load_error', 'picture lost at ' + Math.round((performance.now() - from) / 1000) + 's drawn ' + Looks.drawn + '/' + Looks.asked);
+    $('canvas').addEventListener('webglcontextlost', function () { Looks.forget(); report('load_error', 'picture lost at ' + Math.round((performance.now() - from) / 1000) + 's drawn ' + Looks.drawn + '/' + Looks.asked);
       if (window.starmawIntro) window.starmawIntro.mayEnd();
       document.querySelectorAll('body > div[style*="z-index: 1000"]').forEach(function (e) { e.remove(); });      // the startup video would hide it
       $('lerr').textContent = LOST; $('loading').hidden = true; $('ready').hidden = false; needReload = true; $('play').textContent = 'START AGAIN'; show('s-load'); });
@@ -254,6 +259,7 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
       report('beat', Math.round((now - from) / 1000) + 's fps ' + Math.round(frames * 1000 / (now - since)) + ' worst ' + Math.round(worst) + ' heap ' + (mem ? Math.round(mem.buffer.byteLength / 1048576) : 0)
         + ' drawn ' + Looks.drawn + '/' + Looks.asked + ' hit ' + Looks.hit + ' late ' + Looks.late + ' stall ' + Math.round(Looks.stall));
       while (told < Looks.failed.length) report('load_error', Looks.failed[told++]);
+      for (var c = 0; Looks.drew.length && c < 5; c++) report('drew', Looks.drew.splice(0, 9).join(' '));
       if (Looks.odd) { report('beat', 'odd ' + Looks.odd); Looks.odd = ''; }
       frames = 0; worst = 0; since = now;
       if (++n >= 60) clearInterval(timer);
@@ -261,11 +267,22 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
   }
   // the ready-made test game comes with this page
   var plainFetch = window.fetch;
-  var setups = fetchRetry(BUILD + '/setups.json', 4).then(function (r) { return r.text(); });
-  setups.catch(function () {});
+  // Test 01 comes with this page, the other numbered tests from the same list the Starmaw Test app reads
+  var asText = function (r) { if (!r.ok) throw new Error(r.status); return r.text(); };
+  var ours = fetchRetry(BUILD + '/setups.json', 4).then(asText);
+  ours.catch(function () {});
+  function tests(input, init) {
+    var late = new Promise(function (ok) { setTimeout(function () { ok('null'); }, 6000); });
+    return Promise.all([ours, Promise.race([plainFetch(input, init).then(asText).catch(function () { return 'null'; }), late])]).then(function (a) {
+      var mine = JSON.parse(a[0]).games, d = null;
+      try { d = JSON.parse(a[1]); } catch (e) {}
+      var more = d && d.games || (d && d.id ? [d] : []);
+      return JSON.stringify({ games: mine.concat(more.filter(function (g) { return !mine.some(function (m) { return m.n === g.n; }); })) });
+    });
+  }
   window.fetch = function (input, init) {
     // handed over unpacked: the website sends it compressed, and the engine would try to unpack it a second time
-    if (/rpc\/test_setup$/.test(String(input && input.url || input))) return setups.then(function (t) {
+    if (/rpc\/test_setup$/.test(String(input && input.url || input))) return tests(input, init).then(function (t) {
       return new Response(t, { status: 200, headers: { 'Content-Type': 'application/json' } }); });
     return plainFetch.apply(window, arguments);
   };
@@ -287,7 +304,7 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
         return crypto.subtle.importKey('raw', keyBytes, 'AES-GCM', false, ['decrypt']).then(function (key) {
           return crypto.subtle.decrypt({ name: 'AES-GCM', iv: new Uint8Array(b, 0, 12) }, key, new Uint8Array(b, 12)); });
       }).then(function (b) { return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).json(); })
-      .then(function (d) { var l = Looks.unpack(d); Looks.learn(l); return gl && Looks.build(gl, l, function (k) { looksDone = k; }); }).catch(function (e) { console.warn('looks: ' + e); });
+      .then(function (d) { return Looks.recall(BUILD).then(function (k) { return Looks.join(Looks.unpack(d), k); }); }).then(function (l) { return gl && Looks.build(gl, l, function (k) { looksDone = k; }); }).catch(function (e) { console.warn('looks: ' + e); });
     stage = 'sizes';
     fetch(BUILD + '/sizes.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (s) {
       sizes = s; total = s.total;
@@ -357,7 +374,7 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
       } catch (e) {}
       stage = 'looks';
       var from = Date.now(), show = setInterval(function () { $('lmsg').textContent = 'Getting the picture ready'; $('bar').value = looksDone; }, 200);
-      return looks.then(function () { clearInterval(show); looksMs = Date.now() - from; if (gl && gl.isContextLost()) throw new Error('PICTURE'); return pck; });
+      return looks.then(function () { clearInterval(show); looksMs = Date.now() - from; if (gl && gl.isContextLost()) { Looks.forget(); throw new Error('PICTURE'); } return pck; });
     }).then(function (pck) {
       $('lmsg').textContent = 'Starting…'; $('bar').removeAttribute('value');
       stage = 'game start';
@@ -366,7 +383,7 @@ progress{width:100%;height:10px;accent-color:var(--accent)}
         return engine.start({ args: ['--main-pack', 'game.pck'], canvas: $('canvas') });
       });
     }).then(function () {
-      report('load_ok', Math.round((Date.now() - t0) / 1000) + ' s looks ' + Looks.ahead + ' waited ' + looksMs + ' saved ' + kept + '/' + files + ' ' + noRoom);
+      report('load_ok', Math.round((Date.now() - t0) / 1000) + ' s looks ' + Looks.ahead + ' waited ' + looksMs + ' rate ' + rate + ' kept ' + Looks.kept + ' saved ' + kept + '/' + files + ' ' + noRoom);
       watch();
       show(null);
       cleanOldCaches();
