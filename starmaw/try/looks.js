@@ -66,6 +66,48 @@ window.Looks = (function () {
   P.getExtension = function (n) { return /multiview/.test(n) ? null : o.getExtension.call(this, n); };
   P.getSupportedExtensions = function () { var l = o.getSupportedExtensions.call(this); return l && l.filter(function (n) { return !/multiview/.test(n); }); };
 
+  // ---- what this phone needed that wasn't on the list: kept on the phone, and prepared like the rest from the next start on
+  var db = null, tag = '';
+  it.drew = [];                                    // for the records: short names of the ones drawn without having been prepared
+  it.recall = function (version) {
+    tag = version + ' ';
+    var open = new Promise(function (ok) {
+      try {
+        var q = indexedDB.open('smtry-looks', 1);
+        q.onupgradeneeded = function () { q.result.createObjectStore('look'); q.result.createObjectStore('drawn'); };
+        q.onerror = function () { ok([]); };
+        q.onsuccess = function () {
+          db = q.result; var out = [], t = db.transaction(['look', 'drawn'], 'readwrite'), drawn = {};
+          t.objectStore('drawn').openCursor().onsuccess = function (e) {
+            var c = e.target.result; if (!c) return;
+            if (c.key.indexOf(tag) === 0) drawn[c.key.slice(tag.length)] = c.value; else c.delete(); c.continue(); };
+          t.objectStore('look').openCursor().onsuccess = function (e) {
+            var c = e.target.result; if (!c) return;
+            if (c.key.indexOf(tag) === 0) out.push(c.value); else c.delete(); c.continue(); };
+          t.oncomplete = function () { ok([out, drawn]); }; t.onerror = t.onabort = function () { ok([]); };
+        };
+      } catch (e) { ok([]); }
+    });
+    // it may never answer (Safari does that now and then): the game doesn't wait for it
+    return Promise.race([open, new Promise(function (ok) { setTimeout(function () { ok([]); }, 2000); })]);
+  };
+  // the list that came with the game plus what this phone kept
+  it.join = function (list, kept) {
+    var mine = kept[0] || [], drawn = kept[1] || {};
+    it.learn(list);
+    var more = mine.filter(function (l) { return !about.has(l.k); }).map(function (l) {
+      return { v: function () { return l.v; }, f: function () { return l.f; }, b: l.b, t: l.t, u: l.u, bl: l.bl, n: 0 }; });
+    if (more.length) { it.learn(more); it.known = list; }
+    var all = list.concat(more), seen = {};
+    all.forEach(function (l) { if (!l.n && drawn[l.k] && !seen[l.k] && it.kept < MOST) { l.n = 1; seen[l.k] = 1; it.kept++; } });
+    return all;
+  };
+  it.kept = 0;
+  var MOST = 150;                                  // so what's kept never fills the phone's graphics memory
+  // the phone shut the graphics off: start small again next time
+  it.forget = function () { if (!db) return; try { var t = db.transaction(['look', 'drawn'], 'readwrite'); t.objectStore('look').clear(); t.objectStore('drawn').clear(); } catch (e) {} db = null; };
+  var put = function (store, k, v) { if (!db) return; try { db.transaction(store, 'readwrite').objectStore(store).put(v, tag + k); } catch (e) {} };
+
   // ---- what the game sees ----
   P.createShader = function (t) { return { _type: t, _src: '', _k: '' }; };
   P.shaderSource = function (s, src) { s._src = src; s._k = s._type + print(src); };
@@ -85,7 +127,15 @@ window.Looks = (function () {
     p._k = keyOf(v._k, f._k, p._b, p._t); p._v = v._src; p._f = f._src; it.asked++;
     p._sh.forEach(function (s) { s._src = null; }); p._sh = null;
     p._about = about.get(p._k);
-    if (!p._about) { it.late++; if (it.late === 5) it.odd = strange(p); real(this, p); if (p._real) p._about = ask(this, p._real); }
+    if (!p._about) {
+      it.late++; if (it.late === 5) it.odd = strange(p);
+      var text = [p._v, p._f]; real(this, p);
+      if (p._real && !p._bad) {
+        p._about = ask(this, p._real);
+        put('look', p._k, { k: p._k, v: text[0], f: text[1], b: p._b, t: p._t, u: p._about.u, bl: p._about.bl });
+        about.set(p._k, p._about);
+      }
+    }
     if (it.keep) { p._note = { v: p._v, f: p._f, b: p._b, t: p._t, a: p._about, n: 0 }; it.list.push(p._note); }
   };
   // for the records: which lines of a look that isn't on the list are in none that are
@@ -104,7 +154,7 @@ window.Looks = (function () {
   var real = function (gl, p) {
     if (p._real) return p._real;
     var t = performance.now(), some = built.get(p._k), r = some && some.pop();
-    if (r) it.hit++;
+    if (r) { it.hit++; p._ready = true; }
     else {
       r = make(gl, { v: function () { return p._v; }, f: function () { return p._f; }, b: p._b, t: p._t });
       if (r) { if (!check(gl, r)) p._bad = true; tidy(gl, r); }
@@ -170,6 +220,7 @@ window.Looks = (function () {
       if (cur && !cur._drawn) {
         cur._drawn = true; it.drawn++; if (cur._note) { cur._note.n = it.drawn; }
         if (!cur._real) o.useProgram.call(this, real(this, cur));
+        if (!cur._ready) { put('drawn', cur._k, 1); it.drew.push(print(cur._k).slice(0, 7)); }
       }
       switch (arguments.length) { case 1: return f.call(this, a); case 3: return f.call(this, a, b, c); case 4: return f.call(this, a, b, c, d); case 5: return f.call(this, a, b, c, d, e); default: return f.apply(this, arguments); }
     };
