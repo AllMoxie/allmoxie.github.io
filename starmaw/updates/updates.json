@@ -1,5 +1,25 @@
 [
  {
+  "version": 21,
+  "name": "0.18.3",
+  "date": "2027-01-01",
+  "title": "Undock fixed, a better scanner and livelier enemies",
+  "groups": [
+   {
+    "name": "Fixed",
+    "items": [
+     "Enemy ships no longer sit still waiting for you to shoot. They fly around, and notice you about ten seconds after you warp in.",
+     "A ship whose crew mended its Helm with the hull at the red line could never be grabbed again. Capture mode now keeps shooting the room you pick, and still spares the hull.",
+     "Being towed into a station, boarding a ship and walking into a station all stutter less.",
+     "The free hull repair at a station, up to half, now only comes after you lose your Maw, and stops once you've beaten 3 ships. After that repairs cost scrap.",
+     "Undock works again when you come back at a home station outside Sol after losing your Maw. Until now you had to reopen the game.",
+     "The scanner shows every ship at a place: ones that joined a fight, ones that came after you, and ones that moved in while you were away.",
+     "Pirate captains open their mouths properly when they call you."
+    ]
+   }
+  ]
+ },
+ {
   "version": 20,
   "name": "0.18.2",
   "date": "2026-12-30",
