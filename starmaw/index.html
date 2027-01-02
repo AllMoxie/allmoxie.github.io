@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Starmaw · All Moxie</title>
+<meta name="description" content="You command the Maw, a ship that hunts other ships, tears them apart and builds them into itself. The story of Starmaw, and how it plays.">
+<meta name="theme-color" content="#070a14">
+<meta property="og:title" content="Starmaw">
+<meta property="og:description" content="Hunt ships, tear them apart and build them into your own.">
+<meta property="og:image" content="https://allmoxie.github.io/starmaw/updates/title.jpg">
+<style>
+:root{color-scheme:dark;--bg:#070a14;--tile:#1b1a2b;--tile2:#12131f;--edge:#8a6fc4;--steel:#4c566f;--gold:#ffd479;--cream:#f2e2c4;--text:#dfe6f3;--muted:#a9b7d1}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 "Open Sans","Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+a{color:#6fcfff}
+img{display:block;width:100%;height:auto}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+header .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 20px;padding-top:14px;padding-bottom:14px}
+header a{display:inline-block;padding:8px 0;color:var(--muted);text-decoration:none}
+header a:hover{color:var(--text)}
+header .brand{color:var(--gold);font-weight:800;letter-spacing:.06em}
+nav{display:flex;flex-wrap:wrap;gap:0 20px}
+.hero{position:relative;background:#04050c}
+.hero img{aspect-ratio:5/2;max-height:560px;object-fit:cover;object-position:0 20%}
+.hero::after{content:"";position:absolute;inset:60% 0 0;background:linear-gradient(transparent,var(--bg))}
+h1,h2{color:var(--cream);line-height:1.15}
+h1{margin:22px 0 10px;font-size:clamp(32px,5vw,48px)}
+h2{margin:0 0 18px;font-size:clamp(26px,3.6vw,34px)}
+h3{margin:14px 0 4px;font-size:20px;color:#c9a2ff}
+p{margin:0 0 16px;max-width:66ch}
+.lead{font-size:20px;color:var(--muted)}
+.btn{display:inline-block;margin:6px 0 0;padding:13px 28px;background:var(--gold);color:#1a1206;font-weight:800;text-decoration:none;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+.btn:hover{background:var(--cream)}
+section{margin-top:72px}
+.v{--c:18px;padding:2px;background:var(--edge);clip-path:polygon(var(--c) 0,100% 0,100% calc(100% - var(--c)),calc(100% - var(--c)) 100%,0 100%,0 var(--c))}
+.in{padding:36px clamp(20px,6vw,72px) 40px;background:linear-gradient(120deg,var(--tile),var(--tile2));clip-path:polygon(17px 0,100% 0,100% calc(100% - 17px),calc(100% - 17px) 100%,0 100%,0 17px)}
+.story p{font-size:19px;line-height:1.7}
+.story .big{margin:26px 0;font-size:clamp(23px,3vw,28px);line-height:1.35;color:var(--gold)}
+blockquote{margin:30px 0 0;padding-top:22px;border-top:1px solid var(--steel);font-size:19px;color:#c9a2ff}
+blockquote cite{display:block;margin-top:4px;font-size:16px;font-style:normal;color:var(--muted)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.four{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.two>div>img{aspect-ratio:20/9;object-fit:cover}
+figure{margin:0 0 34px}
+figcaption{margin-top:10px;color:var(--muted);font-size:16px}
+.four p{font-size:16px;color:var(--muted)}
+.end{text-align:center}.end p{margin-left:auto;margin-right:auto}
+footer{margin-top:72px;padding:20px 0 44px;color:var(--muted);font-size:15px}
+@media(max-width:760px){
+ section{margin-top:54px}
+ .two{grid-template-columns:minmax(0,1fr)}
+ .four{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hero img{aspect-ratio:16/9;object-position:12% 20%}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="brand" href="http://allmoxie.net/">ALL MOXIE</a>
+  <nav><a href="/starmaw/">Starmaw</a><a href="/starmaw/updates/">Updates</a><a href="/starmaw/alpha/">Alpha</a><a href="/starmaw/privacy/">Privacy</a></nav>
+</div></header>
+<div class="hero"><img src="updates/title.jpg" width="1470" height="588" alt="Starmaw: a huge ship with violet lights drags a smaller ship in on a chain, high above a dark planet at sunrise"></div>
+<main class="wrap">
+<h1>Hunt ships. Tear them apart. Wear them.</h1>
+<p class="lead">You command the Maw, a living ship that grows by taking other ships to pieces. Starmaw is a 3D space game for your phone, now in private alpha.</p>
+<a class="btn" href="/starmaw/alpha/">Join the alpha</a>
+
+<section class="v"><div class="in story">
+<h2>How we began</h2>
+<p>Long before the Hive, humanity reached for the stars to expand and prosper. In the ruins of something far older, they found a machine that could fold the distance between two stars. They didn't understand it. They built a ship around it anyway.</p>
+<p class="big">She made one jump and never came back.</p>
+<p>Losing one ship didn't stop humanity. They built the machine into rings instead, and those became the Gates. Over the millennia they discovered they weren't alone. They settled systems, created alliances, fought wars. The Gates joined the dominions, and relays carried every voice from one star to the next.</p>
+<p>But her crew had not died. Something out there had come aboard. It got into their blood, then their DNA, then the ship herself, until no one could say where the crew ended and the hull began.</p>
+<p>While the Dominions grew in the light, they grew in the dark. A new species formed. They called themselves the Accretion, and the one mind they share the Hive.</p>
+<p class="big">Now we've come home.</p>
+<blockquote>“They sent us out there. They stopped looking. We never stopped growing.”<cite>Sable, your guide aboard the Maw</cite></blockquote>
+</div></section>
+
+<section>
+<h2>What you take becomes you</h2>
+<figure>
+<div class="three"><img src="img/morph1.jpg" width="640" height="279" alt="A rust-colored gun freshly welded onto the Maw"><img src="img/morph2.jpg" width="640" height="279" alt="The same gun with violet veins creeping over it"><img src="img/morph3.jpg" width="640" height="279" alt="The same gun fully taken over by the Maw"></div>
+<figcaption>A captured gun, from fresh graft to part of the Maw.</figcaption>
+</figure>
+<div class="two">
+<div><h3>Fight for the prize</h3><p>Circle a ship to make its shots miss, and pick your guns by range: lasers, missiles, cannons or shredders. Knock out its Helm, shields or guns and you can capture it. Destroy its reactor and there's nothing left to take.</p></div>
+<div><h3>Graft the pieces on</h3><p>Your claws rip a beaten ship apart for scrap. Use it to weld guns, rooms and upgrades onto your hull, where you want them. The Maw slowly takes them over until they are fully yours.</p></div>
+<div><img src="img/board.jpg" width="640" height="288" loading="lazy" alt="Shooting toward the reactor inside a Rustline ship, seen over the captain's shoulder"><h3>Board on foot</h3><p>Lead your crew through enemy ships and stations, from cover to cover. Some captains yield. Some fight to the end. The crew you capture can join the Hive.</p></div>
+<div><img src="img/station.jpg" width="800" height="360" loading="lazy" alt="A Pelagi station shaped like a flower of shells, with glowing teal seams"><h3>Take the Milky Way</h3><p>Start in Sol and spread through 17 star systems. Take stations, put your crew to work in them and trade scrap with other players. Leave a system half taken and its owners will take it back.</p></div>
+</div>
+</section>
+
+<section>
+<h2>They were here first</h2>
+<div class="four">
+<div><img src="img/rustline.jpg" width="360" height="360" loading="lazy" alt="A Rustline captain with goggles and a mustache, as a blue hologram"><h3>Rustline</h3><p>They hold Sol, and they're the first to stand in your way.</p></div>
+<div><img src="img/wardens.jpg" width="360" height="360" loading="lazy" alt="A Warden captain, as a blue hologram"><h3>Wardens</h3><p>One jump from Sol, ruling from their capital at Tau Ceti.</p></div>
+<div><img src="img/pelagi.jpg" width="360" height="360" loading="lazy" alt="A Pelagi captain with scales and fins, as a blue hologram"><h3>Pelagi</h3><p>Their capital is the Mother Reef, a giant station at TRAPPIST-1.</p></div>
+<div><img src="img/dromm.jpg" width="360" height="360" loading="lazy" alt="A Dromm captain with a mane and goggles, as a blue hologram"><h3>Dromm</h3><p>Miners who break moons, in ships of black iron.</p></div>
+</div>
+<p>Attack one race and its allies grow angry too. Then there are the pirates, who settle in the systems you thought were yours.</p>
+</section>
+
+<section>
+<h2>The Maw can fall. Its Seed survives.</h2>
+<p>When you lose your ship, its Seed escapes and regrows at your home station. You keep your crew and every part that has fully become yours. The rest floats where you died, guarded by whoever killed you. Go and take it back.</p>
+</section>
+
+<section class="end">
+<h2>Play it early</h2>
+<p>Starmaw is in private alpha. Expect rough edges, changing balance and the odd bug.</p>
+<a class="btn" href="/starmaw/alpha/">Join the alpha</a>
+</section>
+</main>
+<footer><div class="wrap">Questions? <a href="mailto:support@allmoxie.net">support@allmoxie.net</a></div></footer>
+</body>
+</html>
